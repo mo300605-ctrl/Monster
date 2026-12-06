@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>La Maison des Secrets</title>
+    <style>
+        body { margin: 0; font-family: 'Segoe UI', Tahoma, sans-serif; background: #f0f4f8; overflow: hidden; }
+        
+        /* Экраны */
+        .screen { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; transition: opacity 0.5s; }
+        .hidden { opacity: 0; pointer-events: none; z-index: -1; }
+
+        /* Приветственный экран */
+        #welcome { background: linear-gradient(135deg, #e1bee7, #fff9c4); }
+        h1 { color: #6a1b9a; font-size: 2.5em; margin-bottom: 10px; text-align: center; }
+        h2 { color: #4527a0; font-size: 1.5em; margin-bottom: 20px; }
+        p { color: #333; font-size: 1.1em; margin: 5px 0; text-align: center; }
+
+        /* Видео */
+        .video-box { position: relative; width: 320px; height: 320px; background: #fff; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); overflow: hidden; margin: 20px 0; }
+        video { width: 100%; height: 100%; object-fit: cover; }
+        .play-btn { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.3); display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; color: white; }
+        .play-btn.big-btn { font-size: 3em; background: rgba(106, 27, 154, 0.8); border-radius: 50%; width: 80px; height: 80px; margin-bottom: 10px; }
+
+        /* Кнопки */
+        button { padding: 12px 25px; font-size: 1.1em; border: none; border-radius: 30px; cursor: pointer; margin: 5px; transition: transform 0.2s; font-family: inherit; }
+        button:hover { transform: scale(1.05); }
+        .btn-primary { background: #7e57c2; color: white; box-shadow: 0 4px 10px rgba(126,87,194,0.4); }
+        .btn-secondary { background: transparent; color: #7e57c2; border: 2px solid #7e57c2; }
+        .btn-skip { background: none; border: none; color: #888; text-decoration: underline; font-size: 0.9em; margin-top: 15px; }
+
+        /* Экран меню игры */
+        #game-menu { background: #fff; }
+        .menu-card { background: white; padding: 40px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); text-align: center; max-width: 500px; }
+        .tag { background: #e1bee7; color: #6a1b9a; padding: 5px 15px; border-radius: 15px; font-size: 0.9em; display: inline-block; margin-bottom: 15px; }
+
+        /* Экран с дверью */
+        #door-screen { background: #2c3e50; perspective: 1000px; }
+        .door-frame { position: relative; width: 200px; height: 350px; }
+        .room { position: absolute; width: 100%; height: 100%; background: #ffe0b2; border: 8px solid #5d4037; border-radius: 5px; display: flex; align-items: center; justify-content: center; }
+        .door { position: absolute; width: 100%; height: 100%; background: #8d6e63; border: 6px solid #4e342e; border-radius: 5px; transform-origin: left; transition: transform 2s ease-in-out; display: flex; align-items: center; justify-content: flex-end; padding-right: 15px; box-shadow: inset 0 0 20px rgba(0,0,0,0.3); }
+        .door.open { transform: rotateY(-110deg); }
+        .handle { width: 15px; height: 15px; background: #ffd54f; border-radius: 50%; }
+        .room-text { opacity: 0; transition: opacity 1s 1s; font-size: 1.5em; color: #5d4037; font-weight: bold; }
+        .room-text.show { opacity: 1; }
+    </style>
+</head>
+<body>
+
+    <!-- 1. ПРИВЕТСТВЕННЫЙ ЭКРАН -->
+    <div id="welcome" class="screen">
+        <h1>La Maison des Secrets</h1>
+        <p style="color: #888;">пробная версия</p>
+        <h2>Знакомься с хранителем тайны!</h2>
+
+        <div class="video-box">
+            <!-- ВАЖНО: muted обязательно для автозапуска -->
+            <video id="owl-video" autoplay loop muted playsinline>
+                <source src="video.mp4" type="video/mp4">
+            </video>
+            <!-- Кнопка, если автозапуск заблокирован -->
+            <div class="play-btn" id="play-overlay">
+                <div class="big-btn">▶</div>
+                <p>Если видео не запускается автоматически,<br>нажми эту кнопку.</p>
+            </div>
+        </div>
+
+        <button class="btn-primary" id="btn-start">Начать игру</button>
+        <button class="btn-secondary" id="btn-rules">Правила игры</button>
+        <button class="btn-skip" id="btn-skip">Пропустить вступление</button>
+    </div>
+
+    <!-- 2. МЕНЮ ИГРЫ -->
+    <div id="game-menu" class="screen hidden">
+        <div class="menu-card">
+            <p style="color: #888; font-style: italic;">Bienvenue dans notre aventure</p>
+            <h1 style="font-size: 2em;">La Maison des Secrets</h1>
+            <span class="tag">Французский язык · 5 класс · A2</span>
+            <p>Une petite mission de grammaire !<br>Открой секреты французского языка.</p>
+            <br>
+            <button class="btn-primary" id="btn-play-game">Начать игру</button>
+            <button class="btn-secondary" id="btn-back">В главное меню</button>
+        </div>
+    </div>
+
+    <!-- 3. ЭКРАН С ДВЕРЬЮ -->
+    <div id="door-screen" class="screen hidden">
+        <div class="door-frame">
+            <div class="room">
+                <div class="room-text" id="room-text">Задание 1 / 5</div>
+            </div>
+            <div class="door" id="door">
+                <div class="handle"></div>
+            </div>
+        </div>
+        <button class="btn-primary" id="btn-next" style="margin-top: 30px; opacity: 0; transition: opacity 1s 2s;">Дальше</button>
+        <button class="btn-secondary" id="btn-home" style="opacity: 0; transition: opacity 1s 2s;">В главное меню</button>
+    </div>
+
+    <script>
+        // Элементы
+        const video = document.getElementById('owl-video');
+        const overlay = document.getElementById('play-overlay');
+        const welcome = document.getElementById('welcome');
+        const gameMenu = document.getElementById('game-menu');
+        const doorScreen = document.getElementById('door-screen');
+        const door = document.getElementById('door');
+        const roomText = document.getElementById('room-text');
+        const btnNext = document.getElementById('btn-next');
+        const btnHome = document.getElementById('btn-home');
+
+        // Попытка автозапуска
+        video.play().then(() => {
+            overlay.style.display = 'none'; // Скрываем кнопку, если запустилось
+        }).catch(() => {
+            // Если не запустилось, оставляем кнопку
+        });
+
+        // Ручной запуск
+        overlay.addEventListener('click', () => {
+            video.play();
+            overlay.style.display = 'none';
+        });
+
+        // Переходы
+        function showScreen(hideEl, showEl) {
+            hideEl.classList.add('hidden');
+            setTimeout(() => { showEl.classList.remove('hidden'); }, 500);
+        }
+
+        // Кнопки приветствия
+        document.getElementById('btn-start').addEventListener('click', () => showScreen(welcome, gameMenu));
+        document.getElementById('btn-skip').addEventListener('click', () => showScreen(welcome, gameMenu));
+        document.getElementById('btn-rules').addEventListener('click', () => alert('Здесь будут правила игры!'));
+
+        // Кнопки меню
+        document.getElementById('btn-play-game').addEventListener('click', () => {
+            showScreen(gameMenu, doorScreen);
+            setTimeout(() => {
+                door.classList.add('open'); // Открываем дверь
+                roomText.classList.add('show'); // Показываем текст
+                btnNext.style.opacity = '1';
+                btnHome.style.opacity = '1';
+            }, 500);
+        });
+        document.getElementById('btn-back').addEventListener('click', () => showScreen(gameMenu, welcome));
+
+        // Кнопки двери
+        document.getElementById('btn-next').addEventListener('click', () => alert('Переход к следующему заданию!'));
+        document.getElementById('btn-home').addEventListener('click', () => {
+            door.classList.remove('open');
+            roomText.classList.remove('show');
+            btnNext.style.opacity = '0';
+            btnHome.style.opacity = '0';
+            showScreen(doorScreen, welcome);
+        });
+    </script>
+</body>
+</html>
